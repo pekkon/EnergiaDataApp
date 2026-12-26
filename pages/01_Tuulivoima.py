@@ -24,7 +24,7 @@ def get_demand_df(start, end):
     :return: demand dataframe
     """
     demand_df = get_data_from_fg_api_with_start_end(124, start, end)
-    demand_df.rename({'Value': 'Kulutus'}, axis=1, inplace=True)
+    demand_df = demand_df.rename({'Value': 'Kulutus'}, axis=1)
     return demand_df
 
 
@@ -38,14 +38,14 @@ def get_wind_df(start, end):
     """
 
     df = get_data_from_fg_api_with_start_end(75, start, end)
-    df.rename({'Value': 'Tuulituotanto'}, axis=1, inplace=True)
+    df = df.rename({'Value': 'Tuulituotanto'}, axis=1)
 
     wind_capacity = get_data_from_fg_api_with_start_end(268, start, end)
     # Fixing issues in the API capacity (sometimes capacity is missing and API gives low value)
-    wind_capacity.loc[wind_capacity['Value'] < wind_capacity['Value'].shift(-24), 'Value'] = np.NaN
+    wind_capacity.loc[wind_capacity['Value'] < wind_capacity['Value'].shift(-24), 'Value'] = np.nan
     df['Kapasiteetti'] = wind_capacity['Value']
     # Due to issues with input data with strange timestamps, we need to resample the data
-    df = df.resample('H')
+    df = df.resample('h')
     # Interpolate missing values linearly
     df = df.interpolate()
 
@@ -86,7 +86,7 @@ with tab1:
         fig.update_traces(line=dict(width=2.5))
         fig.update_layout(dict(yaxis_title='MW'), legend_title="Aikasarja")
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         # Utilization rate metrics and graph
         col1, col2, col3 = st.columns(3)
@@ -101,7 +101,7 @@ with tab1:
         fig.update_traces(line=dict(width=2.5))
         fig.update_layout(legend_title="Aikasarja", yaxis=dict(title='%', range=[0, 100]))
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 with tab2:
@@ -137,7 +137,7 @@ with tab2:
         subfig.layout.yaxis2.hoverformat = ".1f"
         subfig.for_each_trace(lambda t: t.update(line=dict(color=t.marker.color)))
         subfig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        st.plotly_chart(subfig, use_container_width=True)
+        st.plotly_chart(subfig, width="stretch")
 
 with tab3:
     price_df = get_finnish_price_data(start_date, end_date)
@@ -156,7 +156,7 @@ with tab3:
                   f"{round(cp_avg, 1)} €/MWh")
     with col3:
         st.metric("Suhde keskihintaan:", f"{round(cp_avg/price_avg * 100, 1) } %")
-    monthly_averages = wind_price_df[['Tuulituotanto', 'Hinta', 'CP']].resample('M').agg({'Tuulituotanto': np.sum, 'Hinta': np.mean, 'CP': np.sum})
+    monthly_averages = wind_price_df[['Tuulituotanto', 'Hinta', 'CP']].resample('ME').agg({'Tuulituotanto': 'sum', 'Hinta': 'mean', 'CP': 'sum'})
     monthly_averages.index = monthly_averages.index.strftime('%Y-%m')
     monthly_averages['Keskihinta €/MWh'] = round(monthly_averages['Hinta'] , 1)
     monthly_averages['Tuulen saama hinta €/MWh'] = round(monthly_averages['CP'] / monthly_averages['Tuulituotanto'], 1)
@@ -177,4 +177,4 @@ with tab3:
     subfig.layout.yaxis2.tickmode = "sync"
     subfig.layout.yaxis2.tickformat = ".1f"
     subfig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-    st.plotly_chart(subfig, use_container_width=True)
+    st.plotly_chart(subfig, width="stretch")

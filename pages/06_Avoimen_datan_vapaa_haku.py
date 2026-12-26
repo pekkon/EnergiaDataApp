@@ -30,7 +30,7 @@ def get_data_df(start, end, id, nimi):
     :return: production dataframe with demand values included
     """
     df = get_data_from_fg_api_with_start_end(id, start, end)
-    df.rename({'Value': nimi}, axis=1, inplace=True)
+    df = df.rename({'Value': nimi}, axis=1)
     return df
 
 
@@ -110,7 +110,7 @@ with st.expander("Tietolähteiden haku ja valinta"):
     if st.session_state.clicked and api_key:
         try:
             search_df = search_data_df(search_key, api_key)
-            search_score_max = search_df['searchScore'].max()
+            search_score_max = float(search_df['searchScore'].max())
 
         except KeyError as e:
             st.error("Haussa tapahtui virhe, tuloksia ei mahdollisesti löytynyt, voit myös "
@@ -192,7 +192,7 @@ if st.session_state.search:
                 fig.update_traces(line=dict(width=2.5))
                 fig.update_layout(dict(yaxis_title=data_unit, legend_title="Aikasarja", yaxis_tickformat=".2r",
                                        yaxis_hoverformat=".1f"))
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
     st.session_state.fetched = True
 if st.session_state.fetched and len(df_list) > 1:
     with st.status("Yhdistetty haut", expanded=True):
@@ -207,4 +207,4 @@ if st.session_state.fetched and len(df_list) > 1:
             fig.update_traces(line=dict(width=2.5))
             fig.update_layout(dict(yaxis_title="", legend_title="Aikasarja", yaxis_tickformat=".2r",
                                    yaxis_hoverformat=".1f"))
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")

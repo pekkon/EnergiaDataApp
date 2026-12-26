@@ -28,14 +28,14 @@ def get_production_and_demand_df(start, end):
     :return: production dataframe with demand values included
     """
     demand_df = get_data_from_fg_api_with_start_end(124, start, end)
-    demand_df.rename({'Value': 'Kulutus'}, axis=1, inplace=True)
+    demand_df = demand_df.rename({'Value': 'Kulutus'}, axis=1)
     production_df = get_data_from_fg_api_with_start_end(74, start, end)
-    production_df.rename({'Value': 'Tuotanto'}, axis=1, inplace=True)
+    production_df = production_df.rename({'Value': 'Tuotanto'}, axis=1)
     production_df['Kulutus'] = demand_df['Kulutus']
     production_df['Tase'] = production_df['Tuotanto'] - production_df['Kulutus']
 
     # Due to issues with input data with strange timestamps, we need to resample the data
-    production_df = production_df.resample('H')
+    production_df = production_df.resample('h')
     # Interpolate missing values linearly
     production_df = production_df.interpolate()
     return production_df
@@ -62,7 +62,7 @@ def get_generations_df(start, end):
     for key, value in generation_mapping.items():
         df = get_data_from_fg_api_with_start_end(value, start, end)
         time.sleep(1)
-        df.rename({'Value': key}, axis=1, inplace=True)
+        df = df.rename({'Value': key}, axis=1)
         dfs.append(df)
 
     result = pd.concat(dfs, axis=1)
@@ -101,7 +101,7 @@ with tab1:
         fig.update_layout(dict(yaxis_title='MW', legend_title="Aikasarja", yaxis_tickformat=".2r",
                                yaxis_hoverformat=".1f"))
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         col1, col2, col3 = st.columns(3)
         with col1:
             st.metric("Maksiminettotase", f"{int(aggregated_df['Tase'].max() + 0.5)} MW")
@@ -118,7 +118,7 @@ with tab1:
         fig2.data[1].name = 'Trendi'
         fig2.data[1].showlegend = True
         fig2.update_layout(dict(yaxis_title='MW'), legend_title="Aikasarja")
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width="stretch")
 
     st.subheader("Kauppatase")
     st.write("Kauppatase = Nettotase * Suomen aluehinta samana ajankohtana")
@@ -131,7 +131,7 @@ with tab1:
     aggregated_df = aggregate_data(trade_balance, aggregation_selection, 'sum')
     st.metric("Kauppatase valitulla aikavälillä:", f"{round(aggregated_df['Kauppatase'].sum()/1000000, 1)} M€")
     fig = px.line(aggregated_df, x=aggregated_df.index, y='Kauppatase')
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 with tab2:
     st.subheader('Suomen tuotantorakenne')
@@ -161,7 +161,7 @@ with tab2:
         fig.data[-3].update(dict(visible='legendonly'))
         fig.update_layout(legend_title="Tuotantomuoto", yaxis=dict(title='MW'))
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="right", x=1))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 

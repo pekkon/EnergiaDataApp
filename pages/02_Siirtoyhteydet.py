@@ -3,7 +3,6 @@ import streamlit as st
 import plotly.express as px
 import plotly.graph_objs as go
 from streamlit_extras.chart_container import chart_container
-from streamlit_extras.toggle_switch import st_toggle_switch
 from src.fingridapi import get_data_from_fg_api_with_start_end
 from src.general_functions import get_general_layout, aggregate_data
 from datetime import datetime, time, timedelta
@@ -30,7 +29,7 @@ def get_flows_and_capacities_df(start, end, flow_mapping):
     for key, value in flow_mapping.items():
         df = get_data_from_fg_api_with_start_end(value, start, end)
         time.sleep(1)
-        df.rename({'Value': key}, axis=1, inplace=True)
+        df = df.rename({'Value': key}, axis=1)
         dfs.append(df)
 
     result = pd.concat(dfs, axis=1)
@@ -83,13 +82,13 @@ with tab1:
         fig.update_traces(line=dict(width=2.5))
         fig.update_layout(dict(yaxis_title='MW', legend_title="Aikasarja"))
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        st.plotly_chart(fig, use_container_width=True)
-        if st_toggle_switch("Laske jakauma eri vuosille?", default_value=True, label_after=True, key="esttab"):
+        st.plotly_chart(fig, width="stretch")
+        if st.toggle("Laske jakauma eri vuosille?", value=True, key="esttab"):
             split_years = 'Vuosi'
         fig = px.violin(aggregated_estlink_df, y='Kaupallinen siirto', x=split_years,
                         title='Kaupallisen siirron jakauma')
         fig.update_layout(dict(xaxis_autorange=True, xaxis_tickformat=".n", yaxis_hoverformat=".1f"))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 aggregated_rac_df = aggregate_data(rac_df, aggregation_selection)
 aggregated_rac_df['Vuosi'] = aggregated_rac_df.index.year.astype(str)
@@ -115,13 +114,13 @@ with tab2:
         fig.update_traces(line=dict(width=2.5))
         fig.update_layout(dict(yaxis_title='MW', legend_title="Aikasarja"))
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
-        if st_toggle_switch("Laske jakauma eri vuosille?", default_value=True, label_after=True, key="ractab"):
+        if st.toggle("Laske jakauma eri vuosille?", value=True, key="ractab"):
             split_years = 'Vuosi'
         fig = px.violin(aggregated_rac_df, y='Kaupallinen siirto', x=split_years, title='Kaupallisen siirron jakauma')
         fig.update_layout(dict(xaxis_autorange=True, xaxis_tickformat=".n", yaxis_hoverformat=".1f"))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 aggregated_fennoskan_df = aggregate_data(fennoskan_df, aggregation_selection)
 aggregated_fennoskan_df['Vuosi'] = aggregated_fennoskan_df.index.year.astype(str)
@@ -145,14 +144,14 @@ with tab3:
         fig.update_traces(line=dict(width=2.5))
         fig.update_layout(dict(yaxis_title='MW', legend_title="Aikasarja"))
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
-        if st_toggle_switch("Laske jakauma eri vuosille?", default_value=True, label_after=True, key="fstab"):
+        if st.toggle("Laske jakauma eri vuosille?", value=True, key="fstab"):
             split_years = 'Vuosi'
         fig = px.violin(aggregated_fennoskan_df, y='Kaupallinen siirto', x=split_years,
                         title='Kaupallisen siirron jakauma')
         fig.update_layout(dict( xaxis_autorange=True, xaxis_tickformat=".n", yaxis_hoverformat=".1f"))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 
