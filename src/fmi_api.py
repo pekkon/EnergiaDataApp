@@ -64,7 +64,7 @@ def temperatures(start_time, end_time):
             df[col] = result[col]['values']
         all_dfs.append(df)
     full_df = pd.concat(all_dfs)
-    full_df.set_index(['Aikaleima'], inplace=True)
-    full_df.interpolate(inplace=True, axis=1)
+    full_df = full_df.set_index(['Aikaleima'])
+    full_df = full_df.interpolate(axis=1)
     return full_df
 

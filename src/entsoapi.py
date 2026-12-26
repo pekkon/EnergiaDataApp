@@ -9,8 +9,8 @@ import streamlit as st
 @st.cache_data(show_spinner=False, max_entries=200, persist=True)
 def get_finnish_price_data(start, end):
     old_df = pd.read_csv('./data/old_finnish_price_data.csv')
-    old_df['Aikaleima'] = pd.to_datetime(old_df['Aikaleima'])
-    old_df.set_index(['Aikaleima'], inplace=True)
+    old_df['Aikaleima'] = pd.to_datetime(old_df['Aikaleima'], utc=True).dt.tz_convert('Europe/Helsinki')
+    old_df = old_df.set_index(['Aikaleima'])
 
     new_start_time = check_previous_data(old_df, start)
     if new_start_time.date() <= end:
@@ -27,9 +27,10 @@ def get_finnish_price_data(start, end):
             df.name = 'FI'
             df.index.name = 'Aikaleima'
             df = pd.DataFrame(df)
+            df.index = df.index.tz_convert('Europe/Helsinki')
             df = pd.concat([old_df, df])
-            df = df['FI']
-            df.to_csv('./data/old_finnish_price_data.csv')
+            df = df[~df.index.duplicated(keep='last')]
+            df['FI'].to_csv('./data/old_finnish_price_data.csv')
         except entsoe.exceptions.NoMatchingDataError:
             df = old_df
     else:

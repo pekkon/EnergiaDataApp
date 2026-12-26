@@ -1,7 +1,6 @@
 import plotly.subplots
 import streamlit as st
 from streamlit_extras.chart_container import chart_container
-from streamlit_extras.toggle_switch import st_toggle_switch
 import plotly.express as px
 import pandas as pd
 import numpy as np
@@ -21,21 +20,25 @@ def get_wind_df(start, end):
     :return: wind dataframe
     """
     old_df = pd.read_csv('./data/old_wind_corr_data.csv')
-    old_df['Aikaleima'] = pd.to_datetime(old_df['Aikaleima'])
-    old_df.set_index(['Aikaleima'], inplace=True)
+    old_df['Aikaleima'] = pd.to_datetime(old_df['Aikaleima'], utc=True).dt.tz_convert('Europe/Helsinki')
+    old_df = old_df.set_index(['Aikaleima'])
     new_start_time = check_previous_data(old_df, start)
 
-    if new_start_time <= pd.to_datetime(end):
+    end_ts = pd.to_datetime(end)
+    if end_ts.tzinfo is None:
+        end_ts = end_ts.tz_localize('Europe/Helsinki')
+
+    if new_start_time <= end_ts:
         new_df = get_data_from_fg_api_with_start_end(75, new_start_time, end)
 
-        new_df.rename({'Value': 'Tuulituotanto'}, axis=1, inplace=True)
+        new_df = new_df.rename({'Value': 'Tuulituotanto'}, axis=1)
 
         wind_capacity = get_data_from_fg_api_with_start_end(268, new_start_time, end)
         # Fixing issues in the API capacity (sometimes capacity is missing and API gives low value)
-        wind_capacity.loc[wind_capacity['Value'] < wind_capacity['Value'].shift(-24), 'Value'] = np.NaN
+        wind_capacity.loc[wind_capacity['Value'] < wind_capacity['Value'].shift(-24), 'Value'] = np.nan
         new_df['Kapasiteetti'] = wind_capacity['Value']
         # Due to issues with input data with strange timestamps, we need to resample the data
-        new_df = new_df.resample('H')
+        new_df = new_df.resample('h')
         # Interpolate missing values linearly
         new_df = new_df.interpolate('time')
         new_df = pd.concat([old_df, new_df])
@@ -55,15 +58,16 @@ def get_wind_df(start, end):
     new_df['Käyttöaste'] = new_df['Tuulituotanto'] / new_df['Kapasiteetti'] * 100
     # Filter wind data based on the selected date if we have more data already downloaded
     start = pd.to_datetime(start)
-    end = pd.to_datetime(end)
+    if start.tzinfo is None:
+        start = start.tz_localize('Europe/Helsinki')
 
-    return new_df.loc[start:end].round(1)
+    return new_df.loc[start:end_ts].round(1)
 
 
 def get_temperatures(start_time, end_date):
     old_df = pd.read_csv('./data/old_temperatures.csv')
     old_df['Aikaleima'] = pd.to_datetime(old_df['Aikaleima'])
-    old_df.set_index(['Aikaleima'], inplace=True)
+    old_df = old_df.set_index(['Aikaleima'])
     new_start_time = check_previous_data(old_df, start_time)
 
     # Fetch new data only if there's a gap between old data and end_time
@@ -128,7 +132,7 @@ with tab1:
         st.warning("Dataa voidaan näyttää vain vuodesta 2018 alkaen")
 
     else:
-        if st_toggle_switch("Korosta eri vuodet värein?", default_value=True, label_after=True):
+        if st.toggle("Korosta eri vuodet värein?", value=True):
             color = 'Vuosi'
 
         # Then take more recent data to avoid loading too much data every timer
@@ -146,7 +150,7 @@ with tab1:
             fig.data[-1].name = 'Sovite (LOWESS)'
             fig.data[-1].update(line_width=4, opacity=1)
             fig.data[-1].showlegend = True
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
 
 with tab2:
 
@@ -170,7 +174,7 @@ with tab2:
     color = None
 
 
-    if st_toggle_switch("Korosta eri vuodet värein?", default_value=True, label_after=True, key="tab2"):
+    if st.toggle("Korosta eri vuodet värein?", value=True, key="tab2"):
         color = 'Vuosi'
 
     range_of_price3d = st.slider("Valitse hintarajat kuvaajalle:", value=(0, 100), min_value=-500, max_value=3000,
@@ -185,7 +189,7 @@ with tab2:
     # fig.data[-1].name = 'Sovite (LOWESS)'
     # fig.data[-1].update(line_width=4, opacity=1)
     # fig.data[-1].showlegend = True
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 with tab3:
     st.header("Tuulivoiman lämpökartta vuorokauden tunneilla")
@@ -211,7 +215,7 @@ with tab3:
     fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
     fig.layout['coloraxis']['colorbar']['title']['text'] = 'Käyttöaste %'
     fig.data[0]['hovertemplate'] = 'Päivä=%{x}<br>Tunti=%{y}<br>Käyttöaste=%{z:.1f}%<extra></extra>'
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 with tab4:
     st.header("Sähkön hinnan lämpökartta vuorokauden tunneilla")
@@ -221,7 +225,7 @@ with tab4:
     price_df = pd.DataFrame(price_df)
     price_df['Tunti'] = price_df.index.hour.astype(str)
     price_df['Päivä'] = price_df.index.date.astype(str)
-    price_df.rename({'FI': 'Hinta'}, axis=1, inplace=True)
+    price_df = price_df.rename({'FI': 'Hinta'}, axis=1)
     range_of_price = st.slider("Valitse hintarajat kuvaajalle:", value=(0, 200), min_value=-100, max_value=500,
                                step=10)
     fig = px.density_heatmap(price_df, z='Hinta', y='Tunti', x='Päivä', histfunc='avg', height=600,
@@ -238,4 +242,4 @@ with tab4:
     fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
     fig.layout['coloraxis']['colorbar']['title']['text'] = 'Hinta'
     fig.data[0]['hovertemplate'] = 'Päivä=%{x}<br>Tunti=%{y}<br>Hinta=%{z:.1f}<extra></extra>'
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
