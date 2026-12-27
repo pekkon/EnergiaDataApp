@@ -143,15 +143,15 @@ with tab3:
     price_df = get_finnish_price_data(start_date, end_date)
     st.subheader("Tuulituotannon saama hinta valitulla aikavälillä.")
     wind_price_df = wind_df.copy()
-    length = len(wind_price_df)
-    wind_price_df['Hinta'] = price_df.values[:length]
+    wind_price_df['Hinta'] = price_df.reindex(wind_price_df.index)
     wind_price_df['CP'] = wind_price_df['Hinta'] * wind_price_df['Tuulituotanto']
+    valid_wind = wind_price_df.dropna(subset=['Hinta', 'Tuulituotanto'])
     col1, col2, col3 = st.columns(3)
     with col1:
         price_avg = price_df.mean()
         st.metric("Sähkön keskihinta:", f"{round(price_avg, 1)} €/MWh")
     with col2:
-        cp_avg = wind_price_df['CP'].sum()/wind_price_df['Tuulituotanto'].sum()
+        cp_avg = valid_wind['CP'].sum() / valid_wind['Tuulituotanto'].sum()
         st.metric("Tuulivoiman saama hinta:",
                   f"{round(cp_avg, 1)} €/MWh")
     with col3:

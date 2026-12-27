@@ -124,10 +124,8 @@ with tab1:
     st.write("Kauppatase = Nettotase * Suomen aluehinta samana ajankohtana")
     price_df = get_finnish_price_data(start_date, end_date)
     trade_balance = prod_dem_df.copy()
-    trade_balance['Hinta'] = price_df.values[:len(trade_balance)]
+    trade_balance['Hinta'] = price_df.reindex(trade_balance.index)
     trade_balance['Kauppatase'] = trade_balance['Tase'] * trade_balance['Hinta']
-    # Interpolate missing values linearly
-    result = trade_balance.interpolate()
     aggregated_df = aggregate_data(trade_balance, aggregation_selection, 'sum')
     st.metric("Kauppatase valitulla aikavälillä:", f"{round(aggregated_df['Kauppatase'].sum()/1000000, 1)} M€")
     fig = px.line(aggregated_df, x=aggregated_df.index, y='Kauppatase')
